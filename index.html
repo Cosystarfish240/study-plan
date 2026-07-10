@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Study Tracker</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+*{ box-sizing:border-box; }
+
+:root{
+  --ink: #1B1D22;
+  --ink-soft: #6B7280;
+  --line: #E3E5E9;
+  --card: #ffffff;
+  --pattern-opacity: 0.13;
+}
+body.dark{
+  --ink: #ECEEF3;
+  --ink-soft: #9AA0AC;
+  --line: #2B303B;
+  --card: #1B1F27;
+  --pattern-opacity: 0.20;
+}
+
+body{
+  margin:0;
+  font-family:'Space Grotesk', sans-serif;
+  color: var(--ink);
+  min-height:100vh;
+  transition: background 0.4s ease, color 0.3s ease;
+}
+
+.topbar{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap: 10px;
+  padding: 20px 16px 0;
+  position:relative;
+}
+.tabbar{ display:flex; gap: 6px; }
+.tab{
+  font-family:'Space Grotesk', sans-serif;
+  font-weight:600;
+  font-size: 14px;
+  padding: 9px 20px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink-soft);
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  transition: all 0.2s;
+}
+.tab .live-dot{
+  width:6px;height:6px;border-radius:50%;
+  background: currentColor;
+  opacity:0;
+}
+.tab.live .live-dot{ opacity:1; animation: pulse 1.2s infinite; }
+@keyframes pulse{ 50%{ opacity:0.25; } }
+.tab.active{ color: #fff; border-color: transparent; }
+
+.top-right{
+  position:absolute;
+  right: 16px;
+  top: 20px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.mode-toggle{
+  font-family:'Space Grotesk', sans-serif;
+  font-size: 12.5px;
+  font-weight:600;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 8px 14px;
+  cursor:pointer;
+}
+.account-chip{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  border-radius: 999px;
+  padding: 6px 10px 6px 6px;
+  cursor:pointer;
+}
+.account-chip img{
+  width:20px; height:20px; border-radius:50%;
+}
+
+.bg-layer{
+  position: fixed;
+  top:0; left:0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  overflow:hidden;
+  opacity: var(--pattern-opacity);
+  transition: opacity 0.4s ease;
+}
+.bg-layer svg{ display:block; width:100%; height:100%; }
+
+.page{
+  display:none;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 40px 20px 60px;
+  position:relative;
+}
+.page.active{ display:block; }
+
+.subject-heading{
+  text-align:center;
+  font-size: 15px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin: 8px 0 6px;
+  font-weight: 600;
+}
+
+.big-timer{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 64px;
+  font-weight:700;
+  text-align:center;
+  letter-spacing: 1px;
+  margin: 6px 0 24px;
+}
+
+.controls{
+  display:flex;
+  justify-content:center;
+  gap: 12px;
+  margin-bottom: 36px;
+}
+.btn{
+  font-family:'Space Grotesk', sans-serif;
+  font-weight:600;
+  font-size: 14px;
+  padding: 13px 26px;
+  border-radius: 12px;
+  border: none;
+  cursor:pointer;
+  transition: transform 0.15s, opacity 0.15s;
+}
+.btn:active{ transform: scale(0.97); }
+.btn:disabled{ opacity:0.4; cursor:default; }
+.btn-primary{ color:#fff; }
+.btn-secondary{
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  color: var(--ink);
+}
+
+.register-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom: 14px;
+}
+.register-title{
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  font-weight:600;
+}
+.register-total{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.manual-btn{
+  font-family:'Space Grotesk', sans-serif;
+  font-size: 12.5px;
+  font-weight:600;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 12px;
+  cursor:pointer;
+  color: var(--ink);
+}
+
+.session-list{
+  background: var(--card);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  overflow:hidden;
+}
+.session-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.session-row:last-child{ border-bottom:none; }
+.session-date{ font-weight:500; }
+.session-day{
+  color: var(--ink-soft);
+  font-size:12.5px;
+  margin-left:6px;
+}
+.session-right{ display:flex; align-items:center; gap:12px; }
+.session-dur{
+  font-family:'JetBrains Mono', monospace;
+  font-weight:600;
+}
+.session-tag{
+  font-size: 10px;
+  color: var(--ink-soft);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 6px;
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+}
+.del-btn{
+  border:none; background:none; cursor:pointer;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height:1;
+  padding: 2px 4px;
+}
+.empty-state{
+  padding: 28px 16px;
+  text-align:center;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+}
+
+.modal-overlay{
+  position:fixed; inset:0;
+  background: rgba(10,10,14,0.5);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index: 50;
+  padding: 20px;
+}
+.modal-overlay.show{ display:flex; }
+.modal{
+  background: var(--card);
+  border-radius: 16px;
+  padding: 24px;
+  width: 100%;
+  max-width: 340px;
+}
+.modal h3{ margin:0 0 16px; font-size:16px; color: var(--ink); }
+.field{ margin-bottom: 14px; }
+.field label{
+  display:block;
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin-bottom: 5px;
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+}
+.field input{
+  width:100%;
+  font-family:'Space Grotesk', sans-serif;
+  font-size:14px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+}
+.hm-row{ display:flex; gap:10px; }
+.hm-row .field{ flex:1; }
+.modal-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+/* ---------- sign-in gate ---------- */
+.gate{
+  position:fixed; inset:0;
+  background: #F4F5F7;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  z-index: 100;
+  flex-direction: column;
+  gap: 18px;
+  text-align:center;
+  padding: 20px;
+}
+.gate h1{ font-size: 20px; margin:0; }
+.gate p{ color:#6B7280; font-size:13.5px; max-width:320px; margin:0; }
+.google-btn{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:#fff;
+  border:1.5px solid #E3E5E9;
+  border-radius: 12px;
+  padding: 12px 22px;
+  font-family:'Space Grotesk', sans-serif;
+  font-weight:600;
+  font-size:14px;
+  cursor:pointer;
+  color:#1B1D22;
+}
+.google-btn img{ width:18px; height:18px; }
+.gate.hidden{ display:none; }
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <h1>Study Tracker</h1>
+  <p>Sign in with Google so your sessions sync across every device you use.</p>
+  <button class="google-btn" id="googleSignInBtn">
+    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="">
+    Sign in with Google
+  </button>
+  <p id="gateStatus" style="color:#B23A3A;"></p>
+</div>
+
+<div class="topbar" id="topbar" style="display:none;">
+  <div class="tabbar" id="tabbar"></div>
+  <div class="top-right">
+    <button class="mode-toggle" id="modeToggle"></button>
+    <div class="account-chip" id="accountChip" title="Sign out"></div>
+  </div>
+</div>
+
+<div class="bg-layer" id="bgLayer"></div>
+
+<div id="pages"></div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>Add time manually</h3>
+    <div class="field">
+      <label>Date</label>
+      <input type="date" id="manualDate">
+    </div>
+    <div class="hm-row">
+      <div class="field">
+        <label>Hours</label>
+        <input type="number" id="manualHours" min="0" max="12" value="0">
+      </div>
+      <div class="field">
+        <label>Minutes</label>
+        <input type="number" id="manualMinutes" min="0" max="59" value="0">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="manualCancel">Cancel</button>
+      <button class="btn btn-primary" id="manualSave" style="background:#1B1D22;">Save</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDXOOUw6u2qwXXttTe-Ie8BuqdpefbUP2s",
+  authDomain: "study-trackerv1.firebaseapp.com",
+  projectId: "study-trackerv1",
+  storageBucket: "study-trackerv1.firebasestorage.app",
+  messagingSenderId: "834406752777",
+  appId: "1:834406752777:web:981276eaf29b63df104ed8"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const provider = new GoogleAuthProvider();
+
+let currentUser = null;
+let unsubscribeSnapshot = null;
+
+document.getElementById('googleSignInBtn').addEventListener('click', async ()=>{
+  document.getElementById('gateStatus').textContent = '';
+  try{
+    await signInWithPopup(auth, provider);
+  }catch(e){
+    document.getElementById('gateStatus').textContent = 'Sign-in failed. Please try again.';
+    console.error(e);
+  }
+});
+
+document.getElementById('accountChip').addEventListener('click', async ()=>{
+  if(confirm('Sign out of Study Tracker?')){
+    await signOut(auth);
+  }
+});
+
+onAuthStateChanged(auth, async (user)=>{
+  currentUser = user;
+  if(user){
+    document.getElementById('gate').classList.add('hidden');
+    document.getElementById('topbar').style.display = 'flex';
+    renderAccountChip(user);
+    await initAppForUser(user.uid);
+  } else {
+    document.getElementById('gate').classList.remove('hidden');
+    document.getElementById('topbar').style.display = 'none';
+    if(unsubscribeSnapshot){ unsubscribeSnapshot(); unsubscribeSnapshot = null; }
+  }
+});
+
+function renderAccountChip(user){
+  const chip = document.getElementById('accountChip');
+  const photo = user.photoURL || 'https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg';
+  chip.innerHTML = `<img src="${photo}" alt=""> ${ (user.displayName||'').split(' ')[0] || 'Sign out'}`;
+}
+
+/* ---------------- app logic (unchanged UI, Firestore-backed data) ---------------- */
+
+const SUBJECTS = {
+  physics: {
+    label: 'Physics',
+    light: { bg:'#EAF2FA', accent:'#1E5FA8' },
+    dark:  { bg:'#0E1A2B', accent:'#5B9BE0' },
+    pattern: physicsPattern
+  },
+  chemistry: {
+    label: 'Chemistry',
+    light: { bg:'#EAF7EF', accent:'#1F8A5A' },
+    dark:  { bg:'#0D1F17', accent:'#4FCB92' },
+    pattern: chemistryPattern
+  },
+  maths: {
+    label: 'Mathematics',
+    light: { bg:'#F1ECFA', accent:'#6B3FA0' },
+    dark:  { bg:'#170F24', accent:'#B08CE8' },
+    pattern: mathsPattern
+  }
+};
+
+function physicsPattern(){
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" preserveAspectRatio="none">
+    <defs>
+      <pattern id="pp" width="140" height="140" patternUnits="userSpaceOnUse">
+        <g stroke="currentColor" stroke-width="1.3" fill="none">
+          <path d="M0,28 H48 V68 H140"/>
+          <path d="M100,0 V38 H58 V140"/>
+          <path d="M0,108 H26 V128"/>
+          <path d="M118,140 V96 H140"/>
+          <rect x="70" y="82" width="26" height="18" rx="2"/>
+        </g>
+        <g fill="currentColor">
+          <circle cx="48" cy="28" r="3"/>
+          <circle cx="48" cy="68" r="3"/>
+          <circle cx="100" cy="38" r="3"/>
+          <circle cx="58" cy="38" r="3"/>
+          <circle cx="26" cy="108" r="2.4"/>
+          <circle cx="118" cy="96" r="2.4"/>
+        </g>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#pp)"/>
+  </svg>`;
+}
+function chemistryPattern(){
+  const r = 32, w = r*1.732, h = r*1.5;
+  const hex = (cx,cy)=>{
+    let pts=[];
+    for(let i=0;i<6;i++){
+      const a = Math.PI/3*i - Math.PI/6;
+      pts.push((cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1));
+    }
+    return `<polygon points="${pts.join(' ')}" />`;
+  };
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" preserveAspectRatio="none">
+    <defs>
+      <pattern id="cp" width="${w}" height="${h*2}" patternUnits="userSpaceOnUse">
+        <g stroke="currentColor" stroke-width="1.1" fill="none">
+          ${hex(w/2, 0)}
+          ${hex(0, h)}
+          ${hex(w, h)}
+          ${hex(w/2, h*2)}
+        </g>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#cp)"/>
+  </svg>`;
+}
+function mathsPattern(){
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" preserveAspectRatio="none">
+    <defs>
+      <pattern id="mp" width="220" height="600" patternUnits="userSpaceOnUse">
+        <g stroke="currentColor" stroke-width="1.6" fill="none">
+          <!-- sine wave -->
+          <path d="M-20,90 C 35,20 75,160 110,90 S 185,20 240,90"/>
+          <!-- parabola arcs -->
+          <path d="M-20,290 Q 35,220 90,290 T 200,290 T 240,290"/>
+          <!-- zigzag / cubic S-curve -->
+          <path d="M-20,470 C 35,410 55,530 110,470 S 185,410 240,470"/>
+          <!-- steep tangent-like curve -->
+          <path d="M-20,560 C 20,600 -10,540 30,590 S 90,530 130,585 S 190,530 240,585"/>
+        </g>
+        <g fill="currentColor" opacity="0.7">
+          <circle cx="20" cy="90" r="2"/>
+          <circle cx="150" cy="90" r="2"/>
+          <circle cx="90" cy="290" r="2"/>
+          <circle cx="55" cy="470" r="2"/>
+        </g>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#mp)"/>
+  </svg>`;
+}
+
+let sessions = { physics: [], chemistry: [], maths: [] };
+let timers = {
+  physics: {running:false, elapsedSec:0, startedAt:null},
+  chemistry: {running:false, elapsedSec:0, startedAt:null},
+  maths: {running:false, elapsedSec:0, startedAt:null}
+};
+let activeTab = 'physics';
+let darkMode = false;
+let appBuilt = false;
+
+function fmtClock(totalSeconds){
+  const h = Math.floor(totalSeconds/3600);
+  const m = Math.floor((totalSeconds%3600)/60);
+  const s = Math.floor(totalSeconds%60);
+  return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':');
+}
+function fmtShort(totalSeconds){
+  const m = Math.round(totalSeconds/60);
+  if(m<60) return m+'m';
+  const h = Math.floor(m/60);
+  return h+'h '+(m%60)+'m';
+}
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function currentElapsed(id){
+  const t = timers[id];
+  let e = t.elapsedSec;
+  if(t.running) e += Math.floor((Date.now()-t.startedAt)/1000);
+  return e;
+}
+function theme(id){ return darkMode ? SUBJECTS[id].dark : SUBJECTS[id].light; }
+
+function buildTabbar(){
+  const bar = document.getElementById('tabbar');
+  bar.innerHTML = '';
+  Object.keys(SUBJECTS).forEach(id=>{
+    const t = theme(id);
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (id===activeTab ? ' active':'') + (timers[id].running ? ' live':'');
+    btn.style.background = id===activeTab ? t.accent : 'var(--card)';
+    btn.style.color = id===activeTab ? '#fff' : 'var(--ink-soft)';
+    btn.innerHTML = `<span class="live-dot"></span>${SUBJECTS[id].label}`;
+    btn.addEventListener('click', ()=> switchTab(id));
+    bar.appendChild(btn);
+  });
+}
+
+function buildPages(){
+  const wrap = document.getElementById('pages');
+  wrap.innerHTML = '';
+  Object.keys(SUBJECTS).forEach(id=>{
+    const t = theme(id);
+    const page = document.createElement('div');
+    page.className = 'page' + (id===activeTab ? ' active':'');
+    page.id = 'page-'+id;
+    page.innerHTML = `
+      <div class="subject-heading">${SUBJECTS[id].label}</div>
+      <div class="big-timer" id="timer-${id}" style="color:${t.accent}">00:00:00</div>
+      <div class="controls">
+        <button class="btn btn-primary" id="startstop-${id}" style="background:${t.accent}">Start</button>
+        <button class="btn btn-secondary" id="log-${id}">Log time</button>
+      </div>
+      <div class="register-head">
+        <div class="register-title">Sessions</div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="register-total" id="total-${id}"></span>
+          <button class="manual-btn" id="manual-${id}">+ Add manually</button>
+        </div>
+      </div>
+      <div class="session-list" id="list-${id}"></div>
+    `;
+    wrap.appendChild(page);
+
+    document.getElementById(`startstop-${id}`).addEventListener('click', ()=> toggleTimer(id));
+    document.getElementById(`log-${id}`).addEventListener('click', ()=> logTime(id));
+    document.getElementById(`manual-${id}`).addEventListener('click', ()=> openManual(id));
+  });
+}
+
+function renderBackground(){
+  const t = theme(activeTab);
+  const layer = document.getElementById('bgLayer');
+  layer.style.color = t.accent;
+  layer.innerHTML = SUBJECTS[activeTab].pattern();
+  document.body.style.background = t.bg;
+}
+
+function switchTab(id){
+  activeTab = id;
+  buildTabbar();
+  document.querySelectorAll('.page').forEach(p=> p.classList.toggle('active', p.id === 'page-'+id));
+  renderBackground();
+  renderTimer(id);
+}
+
+async function toggleMode(){
+  darkMode = !darkMode;
+  document.body.classList.toggle('dark', darkMode);
+  updateModeBtn();
+  buildTabbar();
+  Object.keys(SUBJECTS).forEach(id=>{
+    const t = theme(id);
+    const timerEl = document.getElementById('timer-'+id);
+    if(timerEl) timerEl.style.color = t.accent;
+    const startBtn = document.getElementById('startstop-'+id);
+    if(startBtn) startBtn.style.background = t.accent;
+  });
+  renderBackground();
+  await pushState();
+}
+function updateModeBtn(){
+  document.getElementById('modeToggle').textContent = darkMode ? '☀ Day mode' : '🌙 Night mode';
+}
+
+function toggleTimer(id){
+  const t = timers[id];
+  if(t.running){
+    t.elapsedSec += Math.floor((Date.now()-t.startedAt)/1000);
+    t.running = false;
+    t.startedAt = null;
+  } else {
+    t.startedAt = Date.now();
+    t.running = true;
+  }
+  buildTabbar();
+  renderTimer(id);
+}
+
+function renderTimer(id){
+  const t = timers[id];
+  const el = document.getElementById('timer-'+id);
+  if(el) el.textContent = fmtClock(currentElapsed(id));
+  const btn = document.getElementById('startstop-'+id);
+  if(btn) btn.textContent = t.running ? 'Pause' : 'Start';
+  const logBtn = document.getElementById('log-'+id);
+  if(logBtn) logBtn.disabled = currentElapsed(id) < 1;
+}
+
+function weekdayOf(dateStr){
+  return new Date(dateStr+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short'});
+}
+function fmtDateLabel(dateStr){
+  return new Date(dateStr+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric', month:'short'});
+}
+
+async function logTime(id){
+  const total = currentElapsed(id);
+  if(total < 1) return;
+  const entry = { id: Date.now().toString(36), date: todayStr(), seconds: total, source: 'timer' };
+  sessions[id].unshift(entry);
+  timers[id] = {running:false, elapsedSec:0, startedAt:null};
+  buildTabbar();
+  renderTimer(id);
+  renderRegister(id);
+  await pushState();
+}
+
+function openManual(id){
+  document.getElementById('modalOverlay').dataset.subject = id;
+  document.getElementById('manualDate').value = todayStr();
+  document.getElementById('manualHours').value = 0;
+  document.getElementById('manualMinutes').value = 0;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+document.getElementById('manualCancel').addEventListener('click', ()=>{
+  document.getElementById('modalOverlay').classList.remove('show');
+});
+document.getElementById('manualSave').addEventListener('click', async ()=>{
+  const overlay = document.getElementById('modalOverlay');
+  const id = overlay.dataset.subject;
+  const date = document.getElementById('manualDate').value || todayStr();
+  const h = Number(document.getElementById('manualHours').value)||0;
+  const m = Number(document.getElementById('manualMinutes').value)||0;
+  const seconds = h*3600 + m*60;
+  if(seconds < 60){ overlay.classList.remove('show'); return; }
+  const entry = { id: Date.now().toString(36), date, seconds, source: 'manual' };
+  sessions[id].unshift(entry);
+  overlay.classList.remove('show');
+  renderRegister(id);
+  await pushState();
+});
+
+function renderRegister(id){
+  const list = document.getElementById('list-'+id);
+  const totalEl = document.getElementById('total-'+id);
+  const entries = [...sessions[id]].sort((a,b)=> b.date.localeCompare(a.date) || 0);
+  const total = entries.reduce((a,e)=>a+e.seconds,0);
+  totalEl.textContent = entries.length ? 'Total: '+fmtShort(total) : '';
+  if(!entries.length){
+    list.innerHTML = '<div class="empty-state">No sessions logged yet.</div>';
+    return;
+  }
+  list.innerHTML = entries.map(e=>`
+    <div class="session-row">
+      <div>
+        <span class="session-date">${fmtDateLabel(e.date)}</span>
+        <span class="session-day">${weekdayOf(e.date)}</span>
+      </div>
+      <div class="session-right">
+        ${e.source==='manual' ? '<span class="session-tag">manual</span>' : ''}
+        <span class="session-dur">${fmtShort(e.seconds)}</span>
+        <button class="del-btn" data-id="${e.id}" data-subject="${id}">&times;</button>
+      </div>
+    </div>
+  `).join('');
+  list.querySelectorAll('.del-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const subj = btn.dataset.subject;
+      sessions[subj] = sessions[subj].filter(x=>x.id !== btn.dataset.id);
+      renderRegister(subj);
+      await pushState();
+    });
+  });
+}
+
+/* ---------------- Firestore read/write ---------------- */
+
+async function pushState(){
+  if(!currentUser) return;
+  try{
+    await setDoc(doc(db, 'users', currentUser.uid), {
+      sessions,
+      dark: darkMode,
+      updatedAt: Date.now()
+    }, { merge: true });
+  }catch(e){ console.error('Firestore save failed', e); }
+}
+
+function applyRemoteState(data){
+  if(!data) return;
+  sessions = data.sessions || { physics: [], chemistry: [], maths: [] };
+  darkMode = !!data.dark;
+  document.body.classList.toggle('dark', darkMode);
+  updateModeBtn();
+  buildTabbar();
+  Object.keys(SUBJECTS).forEach(id=>{
+    const t = theme(id);
+    const timerEl = document.getElementById('timer-'+id);
+    if(timerEl) timerEl.style.color = t.accent;
+    const startBtn = document.getElementById('startstop-'+id);
+    if(startBtn) startBtn.style.background = t.accent;
+    renderRegister(id);
+  });
+  renderBackground();
+}
+
+async function initAppForUser(uid){
+  if(!appBuilt){
+    buildTabbar();
+    buildPages();
+    renderBackground();
+    for(const id of Object.keys(SUBJECTS)){ renderTimer(id); }
+    document.getElementById('modeToggle').addEventListener('click', toggleMode);
+    setInterval(()=>{
+      Object.keys(timers).forEach(id=>{
+        if(timers[id].running && id === activeTab) renderTimer(id);
+      });
+    }, 500);
+    appBuilt = true;
+  }
+
+  const ref = doc(db, 'users', uid);
+  const snap = await getDoc(ref);
+  if(!snap.exists()){
+    await setDoc(ref, { sessions: { physics:[], chemistry:[], maths:[] }, dark:false, updatedAt: Date.now() });
+  } else {
+    applyRemoteState(snap.data());
+  }
+
+  if(unsubscribeSnapshot) unsubscribeSnapshot();
+  unsubscribeSnapshot = onSnapshot(ref, (docSnap)=>{
+    if(docSnap.exists()) applyRemoteState(docSnap.data());
+  });
+}
+</script>
+</body>
+</html>
